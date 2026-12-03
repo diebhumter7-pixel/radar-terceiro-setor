@@ -1,0 +1,9 @@
+# Arquivos brutos e resultados intermediários
+data/brutos/
+data/.cache/
+data/*.part
+
+# Arquivos locais do R
+.Rhistory
+.RData
+.Rproj.user/
