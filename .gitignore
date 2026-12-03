@@ -9,6 +9,7 @@ data/oportunidades_pncp.csv
 data/contratos_fornecedores.csv
 data/cnaes_prioritarios.csv
 data/palavras_chave.csv
+data/contatos_institucionais.csv
 data/painel/
 
 # Arquivos locais do R

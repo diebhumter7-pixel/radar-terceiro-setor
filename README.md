@@ -49,9 +49,15 @@ cadastros com opção MEI marcada no arquivo Simples. A regra é conservadora:
 confirme se as naturezas jurídicas e o indicador MEI correspondem ao layout da
 competência baixada **[CONFERIR]**.
 
-Os resultados não incluem telefone, e-mail, endereço ou dados de sócios.
-Intermediários retomáveis ficam em `data/.cache/`; se trocar os arquivos-fonte,
-remova esse cache local antes de processar novamente.
+Os resultados cadastrais não incluem telefone, e-mail, endereço ou dados de
+sócios. O Mapa das OSCs não distribui contatos em arquivo único para evitar
+spam/propaganda; o Radar não fará raspagem em massa desses contatos. Para guardar
+um telefone ou e-mail institucional verificado em página oficial da entidade,
+copie `data/contatos_institucionais_template.csv` para
+`data/contatos_institucionais.csv` e registre também a fonte e a data. Não inclua
+contatos pessoais nem use a lista para disparos em massa. O arquivo preenchido é
+ignorado pelo Git. Intermediários retomáveis ficam em `data/.cache/`; se trocar
+os arquivos-fonte, remova esse cache local antes de processar novamente.
 
 ## Fase 3: pontuação de apoiadores
 
@@ -99,7 +105,7 @@ lista contratos de órgãos do país; o script consulta uma data por vez e não 
 quota/SLA confirmados, então use um intervalo curto. As partições filtradas ficam em
 `data/.cache/pncp-contratos`; use `--reconsultar sim` para atualizá-las.
 
-## Fase 4: oportunidades no PNCP
+## Fase 4: oportunidades públicas
 
 Copie `data/palavras_chave_template.csv` para `data/palavras_chave.csv` e
 revise os termos sugeridos com a associação; eles foram derivados das
@@ -123,11 +129,16 @@ executar. Para atualizar em vez de reutilizar o cache, inclua
 `--reconsultar sim`.
 
 O script pagina pela API oficial, mantém cache local e filtra os objetos pelas
-palavras-chave; oportunidades com prazo vencido são excluídas. O PNCP não
-oferece filtro por CNAE nessa consulta: CNAE é usado na priorização de empresas,
-não como se fosse uma classificação de edital. Confirme os campos de resposta,
-as modalidades e os termos de uso no OpenAPI antes de executar **[CONFERIR]**.
-Editais e elegibilidade exigem revisão humana.
+palavras-chave; oportunidades com prazo vencido são excluídas. O PNCP cobre
+contratações públicas, não todos os editais de fomento ou parcerias com OSCs.
+Chamamentos e programas de transferência também devem ser pesquisados no
+Transferegov, no Diário Oficial e nos portais dos órgãos federais, estaduais e
+municipais. A cobertura nunca é completa: cada registro deve trazer fonte,
+data da consulta, prazo e categoria (fomento/parceria ou contratação). O PNCP
+não oferece filtro por CNAE nessa consulta: CNAE é usado na priorização de
+empresas, não como classificação de edital. Confirme campos, modalidades e
+termos de uso no OpenAPI **[CONFERIR]**. Editais e elegibilidade exigem revisão
+humana.
 
 ## Fase 5: perfil e rascunhos
 

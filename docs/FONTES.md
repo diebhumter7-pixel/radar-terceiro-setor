@@ -27,6 +27,11 @@ confirmação oficial suficiente, a pendência está marcada **[CONFERIR]**.
   informa adoção de CNPJ alfanumérico para novas inscrições a partir de julho
   de 2026; suporte ao layout da competência baixada precisa de teste
   **[CONFERIR]**.
+- **Contato cadastral:** a tabela Estabelecimentos contém telefone e correio
+  eletrônico cadastrados. Esses campos não comprovam que o canal é institucional
+  ou atual; o Radar não os exporta para prospecção em massa. Use apenas um canal
+  institucional confirmado na página oficial da organização, guardando a URL e
+  a data da verificação.
 - **Uso no Radar:** fonte cadastral para organizações e empresas. O script lê
   Estabelecimentos/Empresas; a geração de apoiadores também exige Simples para
   excluir registros com opção MEI marcada.
@@ -74,6 +79,25 @@ confirmação oficial suficiente, a pendência está marcada **[CONFERIR]**.
 - **Limites:** a metodologia e a data de referência podem diferir do cadastro
   atual da Receita. A base inclui organizações baixadas; não interpretar inclusão
   como situação ativa atual. Evitar campos pessoais.
+- **Contatos:** a plataforma informa que não disponibiliza e-mail e telefone em
+  arquivo único para evitar uso como spam ou propaganda; esses campos estão
+  disponíveis por OSC na própria plataforma. O Radar não fará raspagem em massa.
+  Fonte: [contato do Mapa das OSCs](https://mapaosc.ipea.gov.br/contato).
+
+## Programas e oportunidades de fomento — Transferegov.br
+
+- **Fonte oficial:** [Transferegov.br](https://www.gov.br/transferegov/pt-br),
+  incluindo a [consulta de programas](https://cadastro.transferegov.sistema.gov.br/ep-atos-prep-web/atos-prep/programa/consulta)
+  e a [documentação da API de dados abertos](https://api-publica.transferegov.gestao.gov.br/discricionarias/docs).
+- **Uso no Radar:** identificar programas e transferências federais que possam
+  se relacionar a propostas de OSCs. Registrar órgão, instrumento, situação,
+  período e URL do edital/programa.
+- **Limites:** a API documenta dados de transferências discricionárias e legais,
+  mas não é uma lista completa de editais abertos; programa disponível não
+  significa edital aberto nem elegibilidade. Os endpoints, filtros e termos
+  devem ser conferidos antes de automatizar consultas **[CONFERIR]**. Não
+  substitui a busca nos portais dos órgãos, no Diário Oficial da União e nos
+  portais estaduais/municipais.
 
 ## CNAE e natureza jurídica — IBGE/CONCLA
 

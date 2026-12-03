@@ -32,6 +32,11 @@ ser conferidos na competência usada em cada coleta.
 - Pendências locais: obter os CSVs/ZIPs oficiais, conferir o layout vigente, os
   códigos de município, as naturezas jurídicas e o indicador MEI; executar os
   scripts e revisar os resumos sem compartilhar arquivos brutos.
+- O cadastro de OSCs é uma base de identificação, não uma lista de contatos.
+  Contatos institucionais só entram após verificação individual em página oficial
+  da entidade, com URL e data registradas em
+  `data/contatos_institucionais.csv`; não coletar contatos pessoais nem raspar
+  contatos do Mapa das OSCs em massa.
 - CNPJ deve ser lido e gravado como texto. A Receita informou a adoção de CNPJ
   alfanumérico para novas inscrições a partir de julho de 2026; o código evita
   conversão numérica, mas o suporte ao layout alfanumérico da competência requer
@@ -147,7 +152,35 @@ não são necessários para o uso inicial e não foram habilitados.
 - **Riscos:** volumes grandes e mudanças de layout; códigos de natureza jurídica
   com transição de classificação; mapeamento municipal; indicador MEI; suporte a
   CNPJ alfanumérico; modalidades e resposta da API PNCP; termos/quota de consulta
-  não confirmados; editais e aderência exigem análise humana.
+  não confirmados; editais e aderência exigem análise humana. Não há fonte única
+  que forneça todos os contatos institucionais ou todos os editais compatíveis.
+
+## Planilha final e limites de cobertura
+
+O Radar deve manter três tabelas locais separadas: (1) OSCs identificadas por
+CNPJ e situação cadastral; (2) empresas ativas priorizadas como **potenciais**
+apoiadoras, sem inferir intenção de patrocinar; e (3) oportunidades públicas
+classificadas como fomento/parceria ou contratação, com órgão, fonte, data e
+prazo. O usuário pode abrir os CSVs no LibreOffice/Excel e cruzá-los por CNPJ
+quando aplicável.
+
+Telefone e e-mail não serão copiados em massa do Mapa das OSCs: a própria
+plataforma informa que não fornece esses campos em um arquivo consolidado para
+evitar spam e propaganda. Embora os dados abertos do CNPJ incluam contatos
+cadastrais de estabelecimentos, não é possível determinar automaticamente se
+cada endereço ou telefone é um canal institucional; por isso, o Radar não os
+exporta. Registre apenas contatos institucionais verificados em fonte oficial,
+com URL e data, no arquivo local baseado em
+`data/contatos_institucionais_template.csv`.
+
+Não é possível garantir “todos” os editais relevantes: chamamentos e programas
+são publicados em múltiplos portais e diários oficiais, e o PNCP cobre compras
+e contratações, não todo o fomento. A estratégia é declarar as fontes e o
+período consultado, deduplicar resultados e indicar a data da última verificação.
+O Transferegov é fonte para programas e transferências federais; completá-lo com
+portais oficiais de Minas Gerais, dos municípios da RMBH e dos órgãos
+financiadores. Cada resultado exige leitura do edital e validação humana da
+elegibilidade.
 
 ## Próximo passo para o Diego
 
