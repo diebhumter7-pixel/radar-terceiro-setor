@@ -53,10 +53,13 @@ ser conferidos na competência usada em cada coleta.
 
 Empresário Individual, EIRELI e registros marcados como MEI são retirados antes
 da pontuação. CNAEs prioritários começam sem valores, pois a missão e as
-atividades da associação ainda não foram preenchidas. A pontuação mede apenas
-aderência aos critérios configurados; não estima intenção de doação nem garante
-elegibilidade. Sem CNAEs ou uma lista verificável de contratos, a saída sinaliza
-que esses dados não foram verificados.
+atividades formais e os CNAEs da associação ainda precisam ser confirmados. O
+site institucional descreve financiamento de projetos comunitários regenerativos
+na Grande BH e fortalecimento de organizações; isso orienta a pesquisa, mas não
+basta para inferir CNAEs, intenção de doação ou elegibilidade. A pontuação mede
+apenas aderência aos critérios configurados e não garante apoio. Sem CNAEs ou
+uma lista verificável de contratos, a saída sinaliza que esses dados não foram
+verificados.
 
 `R/consultar_contratos_pncp.R` consulta contratos por período e cruza
 `niFornecedor` com a base local de empresas. Para cada candidato, consulta o
@@ -68,7 +71,8 @@ consulta real aqui; a resposta da API ainda precisa de validação no notebook
 
 ## Fase 4 — Licitações e chamamentos públicos
 
-**Status: consulta implementada; validação real da API pendente.**
+**Status: consulta implementada; validação real da API e classificação de
+aderência pendentes.**
 
 `R/consultar_oportunidades_pncp.R` usa a API oficial
 `/api/consulta/v1/contratacoes/publicacao`, pagina resultados por data e
@@ -88,6 +92,28 @@ o filtro de oportunidade é por texto, enquanto CNAE é usado na pontuação de
 empresas. Códigos de modalidade e nomes dos campos retornados ainda devem ser
 conferidos no OpenAPI antes da primeira execução **[CONFERIR]**. Nenhum edital é
 considerado elegível sem revisão humana.
+
+O site da Associação Nossa Cidade descreve apoio a projetos comunitários
+regenerativos na Grande BH e um fundo de fortalecimento institucional. Assim, a
+triagem deve separar: (1) editais que financiam ou fortalecem OSCs; (2) parcerias
+em que a associação executaria diretamente um projeto; e (3) licitações de
+compras/serviços, que só fazem sentido se o objeto e a capacidade institucional
+forem compatíveis. Apoiar outras ONGs, por si só, não torna a associação apta a
+executar qualquer edital nem a repassar recursos públicos a terceiros.
+
+Na pesquisa oficial registrada em `docs/FONTES.md`, o edital SMSP nº 01/2026 da
+PBH para o Projeto Juventude em Movimento teve inscrições de 2026-07-08 a
+2026-08-06 e já estava encerrado na consulta de 2026-12-03. É apenas exemplo de
+parceria para execução direta, não uma oportunidade aberta nem uma confirmação
+de elegibilidade. Não foi confirmado chamamento aberto que se ajuste
+especificamente ao papel de apoiar ou financiar outras organizações. A lista
+deve ser atualizada antes de cada decisão ou candidatura.
+
+`data/palavras_chave_template.csv` agora contém termos iniciais derivados das
+informações institucionais publicadas, incluindo fortalecimento organizacional,
+projetos comunitários, agricultura urbana e segurança alimentar. Revise-os com a
+associação antes de copiar o arquivo para uso: são termos de busca, não critérios
+de elegibilidade nem confirmação de que o PNCP contém chamadas compatíveis.
 
 ## Fase 5 — Identidade e fichas
 

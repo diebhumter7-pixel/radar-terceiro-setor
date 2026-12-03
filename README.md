@@ -102,8 +102,10 @@ quota/SLA confirmados, então use um intervalo curto. As partições filtradas f
 ## Fase 4: oportunidades no PNCP
 
 Copie `data/palavras_chave_template.csv` para `data/palavras_chave.csv` e
-preencha com termos ligados às atividades da associação. Consulte no OpenAPI do
-PNCP os códigos de modalidade atuais e
+revise os termos sugeridos com a associação; eles foram derivados das
+informações públicas registradas em `docs/FONTES.md` e podem gerar resultados
+irrelevantes. Acrescente termos confirmados das atividades e dos projetos.
+Consulte no OpenAPI do PNCP os códigos de modalidade atuais e
 informe-os em `--modalidades`. Exemplo de consulta por uma semana e por UF:
 
 ```sh

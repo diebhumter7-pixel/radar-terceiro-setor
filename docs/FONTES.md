@@ -102,3 +102,43 @@ confirmação oficial suficiente, a pendência está marcada **[CONFERIR]**.
   `data/municipios_rmbh.csv`.
 - **Limite:** conferir a composição vigente, nomes e correspondência com os
   códigos municipais da Receita em cada execução **[CONFERIR]**.
+
+## Perfil institucional — Associação Nossa Cidade
+
+- **Fonte institucional primária:** [Sobre nós](https://www.nossacidade.net/pt/about_us),
+  [Fundo de Fortalecimento Institucional](https://www.nossacidade.net/pt/chapters/institucional),
+  [perguntas frequentes](https://www.nossacidade.net/pt/faq) e projeto
+  [Fábrica de Hortas](https://www.nossacidade.net/pt/projects/272-projeto-fabrica-de-hortas),
+  consultados em **2026-12-03**.
+- **Informações publicadas pela própria associação:** mobiliza recursos e
+  financia projetos comunitários regenerativos na Grande BH. O site também
+  descreve um Fundo de Fortalecimento Institucional, em parceria com o Programa
+  Sabiás da PUC Minas, para iniciativas que desejam desenvolver estruturas,
+  práticas e capacidades institucionais; a página informa apoio de até R$ 3.000.
+  A página da Fábrica de Hortas registra atuação em hortas, produção de
+  alimentos, cursos e reaproveitamento de resíduos orgânicos; é um exemplo de
+  projeto publicado, não uma lista completa ou confirmação de atuação atual.
+- **Uso no Radar:** orientar termos de busca e separar oportunidades de
+  fortalecimento institucional, financiamento de projetos comunitários e
+  execução direta de serviços. Essas informações não comprovam que a associação
+  possa participar de um edital específico nem que esteja autorizada a
+  redistribuir recursos públicos.
+- **Limites:** é informação institucional autopublicada, não verificação de
+  CNPJ, estatuto, certidões, experiência comprovada ou requisitos de
+  elegibilidade. Confirmar esses dados com documentos oficiais da associação
+  antes de preencher o perfil ou pontuar oportunidades. Os valores e programas
+  podem mudar; consultar novamente antes de uso.
+
+## Chamamentos públicos — Prefeitura de Belo Horizonte
+
+- **Fonte oficial:** [Edital SMSP nº 01/2026 — Projeto Juventude em Movimento](https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/seguranca/edital-para-publicacao-assinado.pdf),
+  consultado em **2026-12-03**.
+- **Registro da consulta:** o edital selecionou OSCs para executar um projeto
+  municipal de juventude; o período publicado para apresentação de propostas
+  foi de **2026-07-08 a 2026-08-06**, portanto estava encerrado na data desta
+  consulta.
+- **Uso e limite:** exemplo de parceria para execução direta, não evidência de
+  elegibilidade da Associação Nossa Cidade. A aderência depende do objeto, dos
+  requisitos do edital, do estatuto e da capacidade comprovada da proponente.
+  Não foi confirmado, nesta consulta, chamamento aberto que se ajuste
+  especificamente ao papel de apoiar ou financiar outras organizações.
