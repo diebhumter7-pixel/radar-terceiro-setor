@@ -37,11 +37,13 @@ Rscript R/gerar_base_rmbh.R \
   --uf MG \
   --saida data/entidades_rmbh.csv \
   --saida-apoiadores data/empresas_apoiadoras_rmbh.csv \
+  --saida-contatos data/contatos_cnpj_rmbh.csv \
   --simples data/brutos/simples
 ```
 
 `--saida-apoiadores` e `--simples` são opcionais em conjunto; sem eles, o script
-gera apenas a base do terceiro setor. A lista padrão usa os 34 municípios
+gera apenas a base do terceiro setor. `--saida-contatos` gera a tabela
+separada de contatos cadastrais, se fornecido. A lista padrão usa os 34 municípios
 configurados em `data/municipios_rmbh.csv`. Para outra área, passe
 `--municipios NOME1,NOME2`; `--municipios todos --uf MG` seleciona todos os
 municípios da UF. A base de apoiadores exclui Empresário Individual, EIRELI e
@@ -49,15 +51,18 @@ cadastros com opção MEI marcada no arquivo Simples. A regra é conservadora:
 confirme se as naturezas jurídicas e o indicador MEI correspondem ao layout da
 competência baixada **[CONFERIR]**.
 
-Os resultados cadastrais não incluem telefone, e-mail, endereço ou dados de
-sócios. O Mapa das OSCs não distribui contatos em arquivo único para evitar
-spam/propaganda; o Radar não fará raspagem em massa desses contatos. Para guardar
-um telefone ou e-mail institucional verificado em página oficial da entidade,
-copie `data/contatos_institucionais_template.csv` para
-`data/contatos_institucionais.csv` e registre também a fonte e a data. Não inclua
-contatos pessoais nem use a lista para disparos em massa. O arquivo preenchido é
-ignorado pelo Git. Intermediários retomáveis ficam em `data/.cache/`; se trocar
-os arquivos-fonte, remova esse cache local antes de processar novamente.
+Por padrão, as bases não incluem contatos. Para gerar uma tabela separada com
+telefone e e-mail cadastrados nos estabelecimentos da Receita, acrescente
+`--saida-contatos data/contatos_cnpj_rmbh.csv` ao comando. Ela inclui as OSCs e,
+se `--saida-apoiadores` e `--simples` também forem usados, as empresas
+potenciais. Os campos são cadastrais e **não verificados como canais
+institucionais**; confirme antes de qualquer uso. O arquivo é ignorado pelo Git.
+O Mapa das OSCs não disponibiliza contatos em arquivo consolidado para evitar
+spam/propaganda; o Radar não raspa esses contatos em massa. Para registrar
+canais institucionais confirmados individualmente, use
+`data/contatos_institucionais_template.csv`. Nenhum e-mail ou mensagem é enviado.
+Intermediários retomáveis ficam em `data/.cache/`; se trocar os arquivos-fonte,
+remova esse cache local antes de processar novamente.
 
 ## Fase 3: pontuação de apoiadores
 

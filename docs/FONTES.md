@@ -28,10 +28,10 @@ confirmação oficial suficiente, a pendência está marcada **[CONFERIR]**.
   de 2026; suporte ao layout da competência baixada precisa de teste
   **[CONFERIR]**.
 - **Contato cadastral:** a tabela Estabelecimentos contém telefone e correio
-  eletrônico cadastrados. Esses campos não comprovam que o canal é institucional
-  ou atual; o Radar não os exporta para prospecção em massa. Use apenas um canal
-  institucional confirmado na página oficial da organização, guardando a URL e
-  a data da verificação.
+  eletrônico cadastrados. Com `--saida-contatos`, o Radar pode exportá-los numa
+  tabela local separada, identificados como não verificados enquanto canal
+  institucional. Confirme atualidade e natureza do contato antes do uso; não
+  enviar mensagens em massa.
 - **Uso no Radar:** fonte cadastral para organizações e empresas. O script lê
   Estabelecimentos/Empresas; a geração de apoiadores também exige Simples para
   excluir registros com opção MEI marcada.

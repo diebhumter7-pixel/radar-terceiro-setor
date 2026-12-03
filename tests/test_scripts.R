@@ -178,6 +178,17 @@ local({
   on.exit(setwd(diretorio_anterior), add = TRUE)
   arquivo_entidades <- file.path(diretorio, "entidades.csv")
   arquivo_apoiadores <- file.path(diretorio, "apoiadores.csv")
+  arquivo_contatos <- file.path(diretorio, "contatos.csv")
+  estabelecimentos$ddd1 <- c("31", "31", "")
+  estabelecimentos$telefone1 <- c("30000001", "30000002", "")
+  estabelecimentos$correio_eletronico <- c(
+    "contato@osc.example", "contato@empresa.example", ""
+  )
+  write.table(
+    estabelecimentos,
+    file.path(diretorio, "brutos", "estabelecimentos", "estabelecimentos.csv"),
+    sep = ";", row.names = FALSE, col.names = FALSE, quote = TRUE
+  )
   executar("R/gerar_base_rmbh.R", c(
     "--estabelecimentos", file.path(diretorio, "brutos", "estabelecimentos"),
     "--empresas", file.path(diretorio, "brutos", "empresas"),
@@ -186,16 +197,25 @@ local({
     "--municipios", "Vespasiano",
     "--uf", "MG",
     "--saida", arquivo_entidades,
-    "--saida-apoiadores", arquivo_apoiadores
+    "--saida-apoiadores", arquivo_apoiadores,
+    "--saida-contatos", arquivo_contatos
   ))
   entidades <- read.csv(arquivo_entidades, stringsAsFactors = FALSE)
   apoiadores <- read.csv(arquivo_apoiadores, stringsAsFactors = FALSE)
+  contatos <- read.csv(arquivo_contatos, stringsAsFactors = FALSE)
   stopifnot(
     nrow(entidades) == 1,
     entidades$razao_social == "Associacao Teste",
     nrow(apoiadores) == 1,
     apoiadores$razao_social == "Empresa Teste",
-    !any(c("telefone1", "correio_eletronico") %in% names(apoiadores))
+    !any(c("telefone1", "correio_eletronico") %in% names(apoiadores)),
+    !any(c("telefone_1", "email_cadastral") %in% names(entidades)),
+    !any(c("telefone_1", "email_cadastral") %in% names(apoiadores)),
+    nrow(contatos) == 2,
+    setequal(contatos$tipo_entidade, c("OSC", "Empresa potencial apoiadora")),
+    all(grepl("não verificado como canal institucional", contatos$status_contato)),
+    "contato@osc.example" %in% contatos$email_cadastral,
+    "contato@empresa.example" %in% contatos$email_cadastral
   )
 })
 

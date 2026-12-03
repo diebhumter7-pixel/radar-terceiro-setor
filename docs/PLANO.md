@@ -33,10 +33,12 @@ ser conferidos na competência usada em cada coleta.
   códigos de município, as naturezas jurídicas e o indicador MEI; executar os
   scripts e revisar os resumos sem compartilhar arquivos brutos.
 - O cadastro de OSCs é uma base de identificação, não uma lista de contatos.
-  Contatos institucionais só entram após verificação individual em página oficial
-  da entidade, com URL e data registradas em
-  `data/contatos_institucionais.csv`; não coletar contatos pessoais nem raspar
-  contatos do Mapa das OSCs em massa.
+  Com `--saida-contatos`, o script gera opcionalmente
+  `data/contatos_cnpj_rmbh.csv` com telefone/e-mail cadastrados na Receita,
+  separados da base principal e rotulados como não verificados enquanto canais
+  institucionais. O arquivo é local e ignorado pelo Git. Contatos do Mapa das
+  OSCs não são raspados em massa; canais confirmados individualmente podem ser
+  registrados em `data/contatos_institucionais.csv`.
 - CNPJ deve ser lido e gravado como texto. A Receita informou a adoção de CNPJ
   alfanumérico para novas inscrições a partir de julho de 2026; o código evita
   conversão numérica, mas o suporte ao layout alfanumérico da competência requer
@@ -166,11 +168,11 @@ quando aplicável.
 
 Telefone e e-mail não serão copiados em massa do Mapa das OSCs: a própria
 plataforma informa que não fornece esses campos em um arquivo consolidado para
-evitar spam e propaganda. Embora os dados abertos do CNPJ incluam contatos
-cadastrais de estabelecimentos, não é possível determinar automaticamente se
-cada endereço ou telefone é um canal institucional; por isso, o Radar não os
-exporta. Registre apenas contatos institucionais verificados em fonte oficial,
-com URL e data, no arquivo local baseado em
+evitar spam e propaganda. O usuário pode optar por gerar, localmente, uma tabela
+separada dos contatos cadastrais da Receita; ela identifica esses dados como não
+verificados enquanto canais institucionais e não envia mensagens. Confirme cada
+contato antes de utilizá-lo. Canais institucionais verificados individualmente
+podem ser registrados no arquivo local baseado em
 `data/contatos_institucionais_template.csv`.
 
 Não é possível garantir “todos” os editais relevantes: chamamentos e programas

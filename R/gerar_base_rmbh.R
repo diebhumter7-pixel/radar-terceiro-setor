@@ -17,7 +17,8 @@ if ("--ajuda" %in% argumentos || "-h" %in% argumentos) {
     "--estabelecimentos DIR --empresas DIR --municipios-rfb CSV_OU_ZIP",
     "[--uf MG] [--municipios NOME1,NOME2|todos]",
     "[--saida data/entidades_rmbh.csv]",
-    "[--saida-apoiadores CSV --simples DIR]\n"
+    "[--saida-apoiadores CSV --simples DIR]",
+    "[--saida-contatos data/contatos_cnpj_rmbh.csv]\n"
   )
   quit(status = 0)
 }
@@ -46,6 +47,7 @@ arquivo_municipios <- opcoes[["municipios-rfb"]]
 uf <- toupper(opcoes$uf %||% "MG")
 saida <- opcoes$saida %||% "data/entidades_rmbh.csv"
 saida_apoiadores <- opcoes[["saida-apoiadores"]]
+saida_contatos <- opcoes[["saida-contatos"]]
 tamanho_lote <- 100000L
 if (!grepl("^[A-Z]{2}$", uf)) stop("Informe uma UF com duas letras.")
 if (!is.null(saida_apoiadores) && is.null(opcoes$simples)) {
@@ -137,7 +139,13 @@ if (anyNA(idx_rfb)) {
 }
 municipios_alvo <- municipios_rfb[idx_rfb, , drop = FALSE]
 codigos_municipais <- unique(municipios_alvo$codigo_rfb)
-escopo <- hash_texto(paste(c(uf, sort(codigos_municipais)), collapse = "\n"))
+escopo <- hash_texto(paste(
+  c(
+    uf, sort(codigos_municipais),
+    if (!is.null(saida_contatos)) "com-contatos" else "sem-contatos"
+  ),
+  collapse = "\n"
+))
 
 nomes_estabelecimento <- c(
   "cnpj_basico", "cnpj_ordem", "cnpj_dv", "identificador_matriz_filial",
@@ -148,13 +156,18 @@ nomes_estabelecimento <- c(
   "uf", "municipio", "ddd1", "telefone1", "ddd2", "telefone2", "ddd_fax",
   "fax", "correio_eletronico", "situacao_especial", "data_situacao_especial"
 )
+colunas_contato <- c(
+  "nome_fantasia", "ddd1", "telefone1", "ddd2", "telefone2",
+  "correio_eletronico"
+)
 colunas_candidatas <- c(
   "cnpj_basico", "cnpj_ordem", "cnpj_dv", "situacao_cadastral",
   "data_inicio_atividade", "cnae_fiscal_principal",
-  "cnae_fiscal_secundaria", "uf", "municipio"
+  "cnae_fiscal_secundaria", "uf", "municipio",
+  if (!is.null(saida_contatos)) colunas_contato
 )
 cache_estabelecimentos <- file.path(
-  "data/.cache/estabelecimentos/v2", escopo
+  "data/.cache/estabelecimentos/v3", escopo
 )
 dir.create(cache_estabelecimentos, recursive = TRUE, showWarnings = FALSE)
 
@@ -301,6 +314,40 @@ empresas$natureza_juridica <- paste0(
   empresas$natureza_juridica
 )
 empresas_completas <- empresas
+contatos <- list()
+
+formatar_telefone <- function(ddd, telefone) {
+  ddd[is.na(ddd)] <- ""
+  telefone[is.na(telefone)] <- ""
+  ddd <- trimws(ddd)
+  telefone <- trimws(telefone)
+  ifelse(
+    nzchar(telefone) & nzchar(ddd),
+    paste0("(", ddd, ") ", telefone),
+    telefone
+  )
+}
+
+montar_contatos <- function(base, tipo_entidade) {
+  email <- ifelse(
+    is.na(base$correio_eletronico), "", trimws(base$correio_eletronico)
+  )
+  data.frame(
+    cnpj = base$cnpj,
+    tipo_entidade = tipo_entidade,
+    razao_social = base$razao_social,
+    nome_fantasia = base$nome_fantasia,
+    municipio = base$municipio,
+    uf = base$uf,
+    telefone_1 = formatar_telefone(base$ddd1, base$telefone1),
+    telefone_2 = formatar_telefone(base$ddd2, base$telefone2),
+    email_cadastral = tolower(email),
+    fonte_contato = "Receita Federal - Dados Abertos do CNPJ",
+    status_contato = "Cadastral; não verificado como canal institucional",
+    data_coleta = format(Sys.Date(), "%Y-%m-%d"),
+    stringsAsFactors = FALSE
+  )
+}
 
 if (!is.null(saida_apoiadores)) {
   raizes_apoiadores <- unique(candidatas$cnpj_basico)
@@ -400,6 +447,11 @@ if (!is.null(saida_apoiadores)) {
     preencher_esquerda(base_apoiadores$cnpj_dv, 2)
   )
   base_apoiadores$municipio <- municipios_apoiadores
+  if (!is.null(saida_contatos)) {
+    contatos[[length(contatos) + 1L]] <- montar_contatos(
+      base_apoiadores, "Empresa potencial apoiadora"
+    )
+  }
   base_apoiadores$fonte <- "Receita Federal - Dados Abertos do CNPJ"
   base_apoiadores$data_coleta <- format(Sys.Date(), "%Y-%m-%d")
   base_apoiadores <- unique(base_apoiadores[, c(
@@ -450,6 +502,9 @@ resultado$cnpj <- paste0(
   preencher_esquerda(resultado$cnpj_dv, 2)
 )
 resultado$municipio <- municipios_saida
+if (!is.null(saida_contatos)) {
+  contatos[[length(contatos) + 1L]] <- montar_contatos(resultado, "OSC")
+}
 resultado$fonte <- "Receita Federal - Dados Abertos do CNPJ"
 resultado$data_coleta <- format(Sys.Date(), "%Y-%m-%d")
 resultado <- resultado[, c(
@@ -465,3 +520,17 @@ resultado <- resultado[order(resultado$municipio, resultado$cnpj), ]
 dir.create(dirname(saida), recursive = TRUE, showWarnings = FALSE)
 utils::write.csv(resultado, saida, row.names = FALSE, fileEncoding = "UTF-8")
 message("Base gravada em ", saida, " (", nrow(resultado), " entidades).")
+
+if (!is.null(saida_contatos)) {
+  contatos <- unique(do.call(rbind, contatos))
+  contatos <- contatos[
+    order(contatos$tipo_entidade, contatos$municipio, contatos$cnpj), ,
+    drop = FALSE
+  ]
+  dir.create(dirname(saida_contatos), recursive = TRUE, showWarnings = FALSE)
+  readr::write_csv(contatos, saida_contatos, na = "")
+  message(
+    "Contatos cadastrais gravados em ", saida_contatos, " (",
+    nrow(contatos), " registros; não verificados como institucionais)."
+  )
+}
