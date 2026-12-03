@@ -24,10 +24,10 @@ Baixe da página oficial de dados abertos da Receita os arquivos de
 Estabelecimentos, Empresas e a tabela de Municípios. Coloque os ZIPs de
 Estabelecimentos em `data/brutos/estabelecimentos/`, os de Empresas em
 `data/brutos/empresas/` e a tabela de Municípios (CSV ou ZIP com um CSV) em
-`data/brutos/municipios/`. A tabela municipal deve conter, sem cabeçalho, o código
-de município usado pelo CNPJ e seu nome, nessa ordem. **[CONFERIR]** a estrutura
-dos arquivos e a frequência mais recente na página da Receita antes da primeira
-execução.
+`data/brutos/municipios/`. A tabela municipal deve conter um único arquivo de
+dados, sem cabeçalho, com código de município usado pelo CNPJ e nome, nessa
+ordem. **[CONFERIR]** a estrutura dos arquivos e a frequência mais recente na
+página da Receita antes da primeira execução.
 
 Na raiz do repositório, rode:
 

@@ -43,6 +43,7 @@ arquivo_municipios <- opcoes[["municipios-rfb"]]
 uf <- toupper(opcoes$uf %||% "MG")
 saida <- opcoes$saida %||% "data/entidades_rmbh.csv"
 tamanho_lote <- 100000L
+if (!grepl("^[A-Z]{2}$", uf)) stop("Informe uma UF com duas letras.")
 
 normalizar_nome <- function(x) {
   x <- iconv(x, from = "", to = "ASCII//TRANSLIT")
@@ -87,7 +88,7 @@ ler_municipios_rfb <- function(arquivo) {
     stop("A tabela de municípios deve conter exatamente um CSV.")
   }
   fonte <- abrir_fonte(itens[[1]])
-  if (!is.character(fonte)) on.exit(close(fonte))
+  if (!is.character(fonte)) on.exit(if (isOpen(fonte)) close(fonte))
   tabela <- readr::read_delim(
     fonte, delim = ";", col_names = c("codigo_rfb", "municipio"),
     col_types = readr::cols(.default = readr::col_character()),
@@ -157,7 +158,7 @@ processar_estabelecimento <- function(item) {
   parcial <- paste0(final, ".part")
   unlink(parcial)
   fonte <- abrir_fonte(item)
-  if (!is.character(fonte)) on.exit(close(fonte))
+  if (!is.character(fonte)) on.exit(if (isOpen(fonte)) close(fonte))
   callback <- function(x, pos) {
     indices <- which(
       x$situacao_cadastral == "02" &
@@ -234,7 +235,7 @@ processar_empresa <- function(item) {
   parcial <- paste0(final, ".part")
   unlink(parcial)
   fonte <- abrir_fonte(item)
-  if (!is.character(fonte)) on.exit(close(fonte))
+  if (!is.character(fonte)) on.exit(if (isOpen(fonte)) close(fonte))
   callback <- function(x, pos) {
     x <- x[x$cnpj_basico %in% raizes, nomes_empresa, drop = FALSE]
     if (nrow(x) > 0) {
