@@ -59,4 +59,22 @@ stopifnot(
   )
 )
 
+stopifnot(identical(
+  selecionar_cnpjs_fornecedores_pj(
+    c("12.345.678/0001-AB", "12345678901", "ZZ.345.678/0001-AB"),
+    c("PJ", "PF", "PE"),
+    c("123456780001AB", "876543210001CD")
+  ),
+  "123456780001AB"
+))
+
+erro_tipo_ausente <- tryCatch(
+  {
+    selecionar_cnpjs_fornecedores_pj("123456780001AB", NA_character_, "123456780001AB")
+    FALSE
+  },
+  error = function(e) TRUE
+)
+stopifnot(erro_tipo_ausente)
+
 cat("Testes de funções Radar concluídos.\n")

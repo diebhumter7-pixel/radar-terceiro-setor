@@ -80,6 +80,26 @@ de CNAEs ou dados de contratos verificados, a saída sinaliza a ausência e não
 atribui esses pontos. Informe `--contratos data/contratos_fornecedores.csv`
 somente depois de preencher esse arquivo com dados verificados.
 
+Para produzir o arquivo de contratos a partir da API oficial, consulte um
+período curto por vez e só depois passe o resultado à pontuação:
+
+```sh
+Rscript R/consultar_contratos_pncp.R \
+  --base data/empresas_apoiadoras_rmbh.csv \
+  --data-inicial 2026-11-01 \
+  --data-final 2026-11-30 \
+  --saida data/contratos_fornecedores.csv
+```
+
+O script cruza fornecedores do PNCP somente com os CNPJs da base local e grava
+apenas correspondências classificadas como pessoa jurídica (`PJ`), descartando
+CPFs e identificadores estrangeiros. Ele para com erro se a resposta não trouxer
+`niFornecedor` e `tipoPessoaFornecedor`; confirme esses campos no OpenAPI/manuais
+antes da primeira consulta **[CONFERIR]**. A API lista contratos de órgãos do
+país; o script consulta uma data por vez e não há quota/SLA confirmados, então
+use um intervalo curto. As partições filtradas ficam em
+`data/.cache/pncp-contratos`; use `--reconsultar sim` para atualizá-las.
+
 ## Fase 4: oportunidades no PNCP
 
 Copie `data/palavras_chave_template.csv` para `data/palavras_chave.csv` e

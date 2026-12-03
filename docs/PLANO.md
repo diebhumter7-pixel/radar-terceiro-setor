@@ -39,7 +39,7 @@ ser conferidos na competência usada em cada coleta.
 
 ## Fase 3 — Empresas com potencial de apoiar
 
-**Status: código entregue; critérios dependem de configuração e validação local.**
+**Status: pontuação e consulta de contratos implementadas; configuração e validação local pendentes.**
 
 `R/score_apoiadores.R` calcula uma pontuação explicável de até 100 pontos:
 
@@ -58,11 +58,13 @@ aderência aos critérios configurados; não estima intenção de doação nem g
 elegibilidade. Sem CNAEs ou uma lista verificável de contratos, a saída sinaliza
 que esses dados não foram verificados.
 
-A extração automatizada de CNPJs fornecedores em contratos PNCP ainda não está
-implementada: o campo e o endpoint de fornecedores precisam ser confirmados no
-OpenAPI vigente. Até lá, a pontuação desse critério só usa um CSV local com
-fonte PNCP e data de coleta em cada linha; sem esse CSV, contratos ficam
-explicitamente não verificados.
+`R/consultar_contratos_pncp.R` consulta contratos por período e cruza os
+fornecedores com a base local de empresas. Só persiste CNPJs coincidentes com
+`tipoPessoaFornecedor = PJ`; CPFs e fornecedores estrangeiros não são exportados.
+O script exige `niFornecedor` e `tipoPessoaFornecedor` e para se algum campo
+estiver ausente, pois a resposta da versão atual precisa ser validada no
+notebook **[CONFERIR]**. Não foi feita consulta real aqui; sem executar esse
+script, a pontuação marca contratos como não verificados.
 
 ## Fase 4 — Licitações e chamamentos públicos
 
@@ -74,7 +76,10 @@ modalidade, restringe opcionalmente UF/município e filtra objetos com a lista d
 `data/palavras_chave.csv`. Mantém partições filtradas em `data/.cache/pncp` para
 retomar; `--reconsultar sim` atualiza a consulta. O tamanho de página de até 500
 foi confirmado no OpenAPI consultado em 2026-12-03; não foi confirmada quota,
-SLA ou frequência garantida.
+SLA ou frequência garantida. `R/consultar_contratos_pncp.R` usa também o
+endpoint oficial `/api/consulta/v1/contratos`, com períodos curtos e paginação
+para cruzar os CNPJs empresariais da base local. As partições filtradas são
+mantidas em `data/.cache/pncp-contratos`; `--reconsultar sim` atualiza o cache.
 
 A saída traz órgão, objeto, valor estimado, prazo, link, termos encontrados,
 fonte e data da coleta. Registros sem prazo permanecem para conferência manual;

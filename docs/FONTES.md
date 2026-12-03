@@ -46,6 +46,12 @@ confirmação oficial suficiente, a pendência está marcada **[CONFERIR]**.
 - **Campos úteis:** endpoint de publicação de contratações fornece registros
   consultáveis por data, modalidade, UF e município; o Radar extrai órgão,
   objeto, valor estimado, prazo e link quando os campos estão presentes.
+- **Contratos/fornecedores:** `/api/consulta/v1/contratos` consulta contratos por
+  período. O manual oficial descreve `niFornecedor` como identificador que pode
+  ser CNPJ, CPF ou registro estrangeiro; o perfil de fornecedor também indica
+  tipo de pessoa. O script só grava a linha quando o tipo é `PJ`, o identificador
+  tem formato de CNPJ e corresponde à base local. **[CONFERIR]** que a resposta
+  vigente da API de consulta contém `niFornecedor` e `tipoPessoaFornecedor`.
 - **Limites:** os códigos de modalidade e o formato exato de resposta precisam
   ser validados no OpenAPI imediatamente antes do uso **[CONFERIR]**. O endpoint
   usado não tem filtro de CNAE; a busca do Radar filtra texto do objeto. O

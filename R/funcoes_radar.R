@@ -22,6 +22,25 @@ elegivel_apoiador <- function(natureza, cnpj_basico, cnpjs_mei) {
   natureza_empresarial_elegivel(natureza) & !cnpj_basico %in% cnpjs_mei
 }
 
+selecionar_cnpjs_fornecedores_pj <- function(
+  ni_fornecedor, tipo_pessoa, cnpjs_alvo
+) {
+  if (length(ni_fornecedor) != length(tipo_pessoa)) {
+    stop("Resposta PNCP sem tipo de pessoa para cada fornecedor.")
+  }
+  if (any(is.na(tipo_pessoa) | !nzchar(trimws(tipo_pessoa)))) {
+    stop("Resposta PNCP com tipo de pessoa ausente; não é seguro filtrar dados pessoais.")
+  }
+  identificadores <- normalizar_identificador(ni_fornecedor)
+  tipos <- toupper(trimws(tipo_pessoa))
+  alvos <- normalizar_identificador(cnpjs_alvo)
+  unique(identificadores[
+    tipos == "PJ" &
+      grepl("^[0-9A-Z]{14}$", identificadores) &
+      identificadores %in% alvos
+  ])
+}
+
 ler_opcoes <- function(argumentos) {
   if (length(argumentos) == 0) return(list())
   if (length(argumentos) %% 2 != 0) {
