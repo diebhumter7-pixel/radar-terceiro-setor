@@ -1,33 +1,31 @@
 # Radar Terceiro Setor
 
-Projeto em R para localizar organizações da sociedade civil, apoiadores potenciais
-e oportunidades públicas, começando pela Região Metropolitana de Belo Horizonte
-(RMBH). Consulte [docs/PLANO.md](docs/PLANO.md) para decisões, pendências e
-próximas fases, e [docs/FONTES.md](docs/FONTES.md) para as fontes e limitações.
+Ferramentas em R para mapear organizações da sociedade civil, empresas
+apoiadoras potenciais e oportunidades públicas, começando pela Região
+Metropolitana de Belo Horizonte (RMBH). As coletas e os resultados ficam no
+notebook local; nada é publicado ou enviado automaticamente.
 
-## Fase 2: base de entidades da RMBH
+Consulte [docs/PLANO.md](docs/PLANO.md) para status e pendências e
+[docs/FONTES.md](docs/FONTES.md) para fontes, campos e limitações. Os códigos e
+layouts oficiais devem ser conferidos novamente antes de cada nova competência.
 
-O script `R/gerar_base_rmbh.R` filtra arquivos oficiais do Cadastro Nacional da
-Pessoa Jurídica (CNPJ). A base da Receita é muito grande; por isso, baixe os
-arquivos oficiais necessários para `data/brutos/` e mantenha-os localmente. O
-script lê arquivos ZIP sem extraí-los, processa CSVs em lotes e mantém arquivos
-intermediários em `data/.cache/` para retomar execuções. Arquivos brutos e cache
-são ignorados pelo Git.
+## Preparação local
 
-É necessário ter R e o pacote `readr` instalados:
+Instale R e os pacotes usados pelos scripts:
 
 ```r
-install.packages("readr")
+install.packages(c("readr", "jsonlite"))
 ```
 
-Baixe da página oficial de dados abertos da Receita os arquivos de
-Estabelecimentos, Empresas e a tabela de Municípios. Coloque os ZIPs de
-Estabelecimentos em `data/brutos/estabelecimentos/`, os de Empresas em
-`data/brutos/empresas/` e a tabela de Municípios (CSV ou ZIP com um CSV) em
-`data/brutos/municipios/`. A tabela municipal deve conter um único arquivo de
-dados, sem cabeçalho, com código de município usado pelo CNPJ e nome, nessa
-ordem. **[CONFERIR]** a estrutura dos arquivos e a frequência mais recente na
-página da Receita antes da primeira execução.
+Baixe somente dos endereços oficiais listados em `docs/FONTES.md`. Os CSVs
+brutos devem ficar sob `data/brutos/` e não são enviados ao Git. A base de
+Estabelecimentos pode ter várias partes; mantenha cada tabela em uma única
+competência selecionada. Os scripts leem ZIPs sem extraí-los e processam em
+lotes. Confirme os cabeçalhos, a codificação, a competência e o
+formato da tabela municipal na página da Receita antes da primeira execução
+**[CONFERIR]**.
+
+## Fase 2: organizações da RMBH e base de empresas
 
 Na raiz do repositório, rode:
 
@@ -37,20 +35,111 @@ Rscript R/gerar_base_rmbh.R \
   --empresas data/brutos/empresas \
   --municipios-rfb data/brutos/municipios/municipios.zip \
   --uf MG \
-  --saida data/entidades_rmbh.csv
+  --saida data/entidades_rmbh.csv \
+  --saida-apoiadores data/empresas_apoiadoras_rmbh.csv \
+  --simples data/brutos/simples
 ```
 
-`--municipios` aceita uma lista de nomes separados por vírgula e, sem esse
-parâmetro, usa os 34 municípios da RMBH. Para processar uma UF inteira, use
-`--municipios todos --uf MG`; rode uma UF por vez para limitar o trabalho. O
-resultado contém somente dados cadastrais de pessoas jurídicas; não inclui
-telefone, e-mail, endereço ou dados de sócios. A saída é substituída ao final de
-cada execução. Se atualizar os arquivos de origem ou alterar a configuração
-local, remova `data/.cache/` para reconstruir os intermediários.
+`--saida-apoiadores` e `--simples` são opcionais em conjunto; sem eles, o script
+gera apenas a base do terceiro setor. A lista padrão usa os 34 municípios
+configurados em `data/municipios_rmbh.csv`. Para outra área, passe
+`--municipios NOME1,NOME2`; `--municipios todos --uf MG` seleciona todos os
+municípios da UF. A base de apoiadores exclui Empresário Individual, EIRELI e
+cadastros com opção MEI marcada no arquivo Simples. A regra é conservadora:
+confirme se as naturezas jurídicas e o indicador MEI correspondem ao layout da
+competência baixada **[CONFERIR]**.
+
+Os resultados não incluem telefone, e-mail, endereço ou dados de sócios.
+Intermediários retomáveis ficam em `data/.cache/`; se trocar os arquivos-fonte,
+remova esse cache local antes de processar novamente.
+
+## Fase 3: pontuação de apoiadores
+
+Copie `data/cnaes_prioritarios_template.csv` para
+`data/cnaes_prioritarios.csv` e preencha com os CNAEs que a associação considera
+relevantes. O template começa vazio de propósito: não há dados sobre a missão da
+associação para justificar uma lista pronta. Quando houver uma tabela oficial de
+fornecedores com contratos PNCP, salve-a localmente como
+`data/contratos_fornecedores.csv`; deve conter as colunas `cnpj`, `fonte` e
+`data_coleta`, sem dados de pessoas físicas. A extração automática de CNPJs
+fornecedores ainda está pendente de validação do endpoint/campo oficial; não
+preencha essa lista por inferência.
+
+```sh
+Rscript R/score_apoiadores.R \
+  --base data/empresas_apoiadoras_rmbh.csv \
+  --cnaes data/cnaes_prioritarios.csv \
+  --municipios data/municipios_rmbh.csv \
+  --saida data/apoiadores_priorizados.csv
+```
+
+A pontuação soma situação ativa (20), porte (até 25), CNAE prioritário (30),
+localidade (15) e evidência de contrato (10). Os pesos e as limitações estão em
+`docs/PLANO.md`; pontuação não representa intenção de doar. Se não houver lista
+de CNAEs ou dados de contratos verificados, a saída sinaliza a ausência e não
+atribui esses pontos. Informe `--contratos data/contratos_fornecedores.csv`
+somente depois de preencher esse arquivo com dados verificados.
+
+## Fase 4: oportunidades no PNCP
+
+Copie `data/palavras_chave_template.csv` para `data/palavras_chave.csv` e
+preencha com termos ligados às atividades da associação. Consulte no OpenAPI do
+PNCP os códigos de modalidade atuais e
+informe-os em `--modalidades`. Exemplo de consulta por uma semana e por UF:
+
+```sh
+Rscript R/consultar_oportunidades_pncp.R \
+  --data-inicial 2026-12-01 \
+  --data-final 2026-12-07 \
+  --modalidades CODIGOS \
+  --uf MG \
+  --saida data/oportunidades_pncp.csv
+```
+
+Para restringir a um município, use `--municipio-ibge CODIGO`; para vários,
+use `--municipios-ibge CODIGO1,CODIGO2`. Confirme os códigos IBGE antes de
+executar. Para atualizar em vez de reutilizar o cache, inclua
+`--reconsultar sim`.
+
+O script pagina pela API oficial, mantém cache local e filtra os objetos pelas
+palavras-chave; oportunidades com prazo vencido são excluídas. O PNCP não
+oferece filtro por CNAE nessa consulta: CNAE é usado na priorização de empresas,
+não como se fosse uma classificação de edital. Confirme os campos de resposta,
+as modalidades e os termos de uso no OpenAPI antes de executar **[CONFERIR]**.
+Editais e elegibilidade exigem revisão humana.
+
+## Fase 5: perfil e rascunhos
+
+Copie `identidade/perfil-institucional_template.md` para
+`identidade/perfil-institucional.md` e preencha apenas dados confirmados e
+autorizados. Copie `identidade/perguntas-formulario_template.csv` para
+`identidade/perguntas-formulario.csv`, configure as perguntas e o campo
+correspondente, depois rode:
+
+```sh
+Rscript R/gerar_rascunho_formulario.R
+```
+
+O resultado `identidade/rascunho_formulario.md` é local, pode manter
+`[PREENCHER]` e exige revisão humana. O script não envia formulários nem
+mensagens.
+
+## Fase 6: painel e rotina
+
+Gere um painel HTML local com os arquivos existentes:
+
+```sh
+Rscript R/gerar_painel.R
+```
+
+O painel é gravado em `data/painel/index.html`, sem bibliotecas externas ou
+hospedagem. A rotina local opcional com cron está descrita em
+`docs/ROTINA_LOCAL.md`; ela não é instalada automaticamente.
 
 ## Estrutura
 
-- `R/`: scripts de coleta e processamento.
-- `data/`: configuração e resultados pequenos; dados brutos/cache não são versionados.
-- `docs/`: plano, fases e documentação das fontes.
-- `identidade/`: modelo editável do perfil institucional.
+- `R/`: coleta, processamento, pontuação, rascunhos e painel.
+- `data/`: configurações; dados brutos, cache e resultados locais são ignorados pelo Git.
+- `docs/`: plano, fontes e rotina local.
+- `identidade/`: perfil institucional e mapeamento de perguntas.
+- `tests/`: testes locais das funções de pontuação.

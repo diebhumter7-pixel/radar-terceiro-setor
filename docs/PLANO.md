@@ -1,107 +1,125 @@
 # Plano do Radar Terceiro Setor
 
-Decisões registradas em **2026-12-03**. O projeto começa pela RMBH e usa apenas
-fontes públicas oficiais e gratuitas. O repositório não armazenará dados brutos
-volumosos, informações de pessoas físicas nem contatos pessoais.
+Atualizado em **2026-12-03**. O projeto usa fontes públicas oficiais, mantém
+arquivos grandes e resultados locais fora do Git e não envia dados a terceiros.
+Nenhum dado real da associação foi inventado.
 
 ## Fase 1 — Estrutura e fontes
 
-**Status: concluída.** Criados README, `.gitignore`, pastas `R/`, `data/`,
-`docs/` e `identidade/`, além deste plano e do inventário de fontes.
-
-- Decisão: separar dados brutos/cache do código e dos resultados pequenos; os
-  diretórios brutos e cache são ignorados pelo Git. **Motivo:** evitar enviar
-  arquivos grandes e permitir processamento local.
-- Decisão: usar Receita Federal como fonte primária do CNPJ, PNCP para
-  oportunidades e Mapa das OSC do IPEA como fonte auxiliar a avaliar. CNAE e
-  natureza jurídica ajudam a filtrar, mas não determinam sozinhos se a entidade é
-  OSC. **Motivo:** preservar a distinção entre cadastro jurídico e metodologia
-  de classificação de OSC.
-- Pendência: confirmar tamanho, versão, frequência precisa, termos de uso, layout
-  e limites de cada extração junto às páginas oficiais antes da coleta; ver
-  `docs/FONTES.md`.
+**Status: concluída.** Estrutura, README e inventário de fontes em
+`docs/FONTES.md` criados. Fontes, layout, licença e periodicidade ainda precisam
+ser conferidos na competência usada em cada coleta.
 
 ## Fase 2 — Base da RMBH
 
 **Status: script entregue; execução local pendente.**
 
-- `R/gerar_base_rmbh.R` lê arquivos CSV/ZIP da Receita em lotes, conserva as
-  fontes baixadas, mantém cache por arquivo para retomar e gera CSV com fonte e
-  data da coleta. Não baixa os arquivos por conta própria: o volume varia e a
-  extração deve ser controlada no notebook para não consumir disco/rede sem
-  confirmação.
-- Decisão: começar com os 34 municípios da RMBH e permitir selecionar municípios
-  e UF por parâmetros. A lista está em `data/municipios_rmbh.csv`; não havia
-  lista do Radar Comercial RMBH no clone, então foi usada a lista publicada pela
-  Agência RMBH. **[CONFERIR]** composição vigente e correspondência dos nomes
-  com a tabela de municípios da Receita.
-- Decisão: considerar ativa a situação cadastral `02`; unir Estabelecimentos e
-  Empresas para aplicar situação e natureza jurídica. Excluir telefones,
-  e-mails, endereço e quadro societário do resultado por minimização de dados.
-- Pendências **[CONFERIR]**: o layout vigente dos arquivos, a estrutura/codificação
-  da tabela de municípios da Receita e os códigos de natureza jurídica
-  configurados no script. O script para com erro se a tabela municipal não
-  corresponder aos nomes, em vez de gerar uma base incompleta.
-- Para executar, seguir README. A saída ainda não foi gerada: este ambiente não
-  tem R instalado nem os arquivos oficiais locais. Não inventar ou versionar
-  uma base sem coleta verificável.
+- `R/gerar_base_rmbh.R` lê arquivos CSV/ZIP da Receita em lotes e mantém cache
+  local para retomar o processamento. Produz organizações ativas com os campos
+  cadastrais necessários, sem contatos, endereços ou quadro societário.
+- O filtro de natureza jurídica foi atualizado com categorias de OSC da CONCLA
+  e mantém `3301` para registros classificados como Organização Social na tabela
+  anterior. `3310` foi retirado: não deve ser tratado como OSC sem evidência; a
+  tabela consultada o identifica como condomínio. **[CONFERIR]** a migração de
+  códigos e a versão efetivamente usada pela Receita antes de interpretar os
+  registros.
+- A opção `--saida-apoiadores` gera, junto ao fluxo da Fase 2, uma base local de
+  estabelecimentos ativos de pessoas jurídicas empresariais. Exclui as naturezas
+  `2135` (Empresário Individual) e `2305` (EIRELI), além de CNPJs com `opcao_mei`
+  marcada como `S` na tabela Simples. **[CONFERIR]** cabeçalho, semântica e
+  atualidade do indicador MEI na competência baixada. O processamento para se
+  não encontrar um estado MEI para cada CNPJ básico da área.
+- Pendências locais: obter os CSVs/ZIPs oficiais, conferir o layout vigente, os
+  códigos de município, as naturezas jurídicas e o indicador MEI; executar os
+  scripts e revisar os resumos sem compartilhar arquivos brutos.
+- CNPJ deve ser lido e gravado como texto. A Receita informou a adoção de CNPJ
+  alfanumérico para novas inscrições a partir de julho de 2026; o código evita
+  conversão numérica, mas o suporte ao layout alfanumérico da competência requer
+  validação **[CONFERIR]**.
 
 ## Fase 3 — Empresas com potencial de apoiar
 
-**Status: planejada; não implementar nesta issue.**
+**Status: código entregue; critérios dependem de configuração e validação local.**
 
-- Criar critério transparente e pontuação de 0 a 100 usando porte, CNAE, situação
-  cadastral, município e aparição em contratos públicos.
-- Excluir empresário individual e MEI, pois os registros podem identificar
-  pessoas físicas. Usar somente informação de pessoa jurídica e documentar os
-  pesos e as limitações antes de calcular.
+`R/score_apoiadores.R` calcula uma pontuação explicável de até 100 pontos:
+
+| Critério | Pontos | Regra |
+|---|---:|---|
+| Situação cadastral | 20 | CNPJ ativo (`02`); não ativo recebe zero. |
+| Porte | até 25 | Demais portes: 25; EPP: 15; micro: 8; desconhecido: zero. |
+| CNAE | 30 | CNAE principal ou secundário consta em `data/cnaes_prioritarios.csv`. |
+| Localidade | 15 | Município consta na lista de municípios-alvo informada. |
+| Contratos públicos | 10 | CNPJ consta no CSV local de fornecedores com contrato PNCP. |
+
+Empresário Individual, EIRELI e registros marcados como MEI são retirados antes
+da pontuação. CNAEs prioritários começam sem valores, pois a missão e as
+atividades da associação ainda não foram preenchidas. A pontuação mede apenas
+aderência aos critérios configurados; não estima intenção de doação nem garante
+elegibilidade. Sem CNAEs ou uma lista verificável de contratos, a saída sinaliza
+que esses dados não foram verificados.
+
+A extração automatizada de CNPJs fornecedores em contratos PNCP ainda não está
+implementada: o campo e o endpoint de fornecedores precisam ser confirmados no
+OpenAPI vigente. Até lá, a pontuação desse critério só usa um CSV local com
+fonte PNCP e data de coleta em cada linha; sem esse CSV, contratos ficam
+explicitamente não verificados.
 
 ## Fase 4 — Licitações e chamamentos públicos
 
-**Status: planejada; não implementar nesta issue.**
+**Status: consulta implementada; validação real da API pendente.**
 
-- Consultar a API oficial do PNCP por termos e CNAEs relacionados ao terceiro
-  setor, filtrando pela região.
-- Produzir tabela com órgão, objeto, valor, prazo e link. Revisão humana dos
-  editais será necessária; confirmar limites e termos da API antes da automação.
+`R/consultar_oportunidades_pncp.R` usa a API oficial
+`/api/consulta/v1/contratacoes/publicacao`, pagina resultados por data e
+modalidade, restringe opcionalmente UF/município e filtra objetos com a lista de
+`data/palavras_chave.csv`. Mantém partições filtradas em `data/.cache/pncp` para
+retomar; `--reconsultar sim` atualiza a consulta. O tamanho de página de até 500
+foi confirmado no OpenAPI consultado em 2026-12-03; não foi confirmada quota,
+SLA ou frequência garantida.
+
+A saída traz órgão, objeto, valor estimado, prazo, link, termos encontrados,
+fonte e data da coleta. Registros sem prazo permanecem para conferência manual;
+registros com prazo vencido são excluídos. O endpoint não expõe filtro por CNAE:
+o filtro de oportunidade é por texto, enquanto CNAE é usado na pontuação de
+empresas. Códigos de modalidade e nomes dos campos retornados ainda devem ser
+conferidos no OpenAPI antes da primeira execução **[CONFERIR]**. Nenhum edital é
+considerado elegível sem revisão humana.
 
 ## Fase 5 — Identidade e fichas
 
-**Status: modelo entregue; gerador planejado.**
+**Status: modelo e gerador entregues; preenchimento e revisão humanos pendentes.**
 
-- `identidade/perfil-institucional.md` contém campos para o Diego preencher, sem
-  inventar informações da associação.
-- Depois, criar gerador local de rascunhos de respostas com revisão humana
-  obrigatória. Não enviar formulários ou mensagens automaticamente.
+`identidade/perfil-institucional_template.md` permanece com `[PREENCHER]`;
+copie-o para o arquivo local `identidade/perfil-institucional.md`. O template
+`identidade/perguntas-formulario_template.csv` liga perguntas aos campos do
+perfil após ser copiado para o arquivo local `identidade/perguntas-formulario.csv`.
+`R/gerar_rascunho_formulario.R` cria rascunhos locais, mantém campos não
+preenchidos como `[PREENCHER]` e não envia respostas, formulários ou mensagens.
 
 ## Fase 6 — Painel e rotina
 
-**Status: planejada; não implementar nesta issue.**
+**Status: painel local e instruções de rotina entregues; execução/agendamento pendentes.**
 
-- Decisão preliminar: começar com CSV/planilha local e cron local, sem Google
-  Sheets, GitHub Pages ou Actions. Motivo: menor complexidade, sem publicar os
-  dados e sem depender de serviços externos; a rotina exige que o notebook esteja
-  disponível.
-- Alternativas avaliadas: Google Sheets requer armazenamento/compartilhamento em
-  serviço externo; Pages pode publicar informações e disponibilidade para
-  repositório privado **[CONFERIR]**; Actions requer configuração de workflow e
-  verificação dos limites/custos atuais. Nenhuma é necessária para a primeira
-  rotina local.
-- Se futuramente for necessário um painel web, reavaliar privacidade, plano e
-  custos antes de escolher ou habilitar qualquer recurso; não publicar nem mudar
-  configurações sem aprovação.
+`R/gerar_painel.R` cria um HTML local, sem serviço externo, biblioteca remota ou
+publicação. A rotina opcional usa cron local, descrita em
+`docs/ROTINA_LOCAL.md`; não foi instalado nem ativado nenhum agendamento.
+Escolha tomada: arquivos CSV + painel local + cron local, pela menor
+complexidade, custo e exposição de dados. Google Sheets, GitHub Pages e Actions
+não são necessários para o uso inicial e não foram habilitados.
 
 ## Execução e riscos
 
-- **Actions:** não foram executadas. Tempo de Actions e créditos usados: **0**.
-  Créditos de ferramentas/agente não são expostos neste ambiente (**[CONFERIR]**).
-- **Riscos:** arquivos CNPJ extensos; diferenças de layout entre versões; códigos
-  municipais e de natureza jurídica ainda por validar; informação cadastral pode
-  estar desatualizada; Mapa OSC pode conter organizações baixadas; editais exigem
-  leitura humana. O repositório não contém dados pessoais ou dados reais coletados.
+- **Actions:** não foram executadas; tempo de execução e créditos de Actions: **0**.
+- **Créditos de agente/ferramenta:** não são expostos neste ambiente
+  **[CONFERIR]**.
+- **Execução local:** não realizada; este ambiente não tem R nem os arquivos
+  oficiais. Nenhum CSV com dados reais foi criado.
+- **Riscos:** volumes grandes e mudanças de layout; códigos de natureza jurídica
+  com transição de classificação; mapeamento municipal; indicador MEI; suporte a
+  CNPJ alfanumérico; modalidades e resposta da API PNCP; termos/quota de consulta
+  não confirmados; editais e aderência exigem análise humana.
 
 ## Próximo passo para o Diego
 
-Texto para colar em uma nova issue:
+Texto curto para a próxima issue:
 
-> Continue o Radar Terceiro Setor pela Fase 3. Primeiro confira o resultado da Fase 2 e valide as fontes/códigos marcados [CONFERIR]. Depois proponha e implemente uma pontuação explicável de 0 a 100 para empresas apoiadoras, excluindo empresário individual e MEI. Não colete dados pessoais nem publique ou envie nada.
+> Rode localmente os scripts das Fases 2 a 6 conforme o README, usando arquivos oficiais atuais. Corrija qualquer erro de layout ou API sem enviar dados brutos; envie apenas mensagens de erro e contagens agregadas para revisão.

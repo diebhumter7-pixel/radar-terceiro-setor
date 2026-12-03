@@ -1,5 +1,7 @@
 #!/usr/bin/env Rscript
 
+source("R/funcoes_radar.R")
+
 if (!requireNamespace("readr", quietly = TRUE)) {
   stop("Instale o pacote necessário com install.packages('readr').")
 }
@@ -14,7 +16,8 @@ if ("--ajuda" %in% argumentos || "-h" %in% argumentos) {
     "Uso: Rscript R/gerar_base_rmbh.R",
     "--estabelecimentos DIR --empresas DIR --municipios-rfb CSV_OU_ZIP",
     "[--uf MG] [--municipios NOME1,NOME2|todos]",
-    "[--saida data/entidades_rmbh.csv]\n"
+    "[--saida data/entidades_rmbh.csv]",
+    "[--saida-apoiadores CSV --simples DIR]\n"
   )
   quit(status = 0)
 }
@@ -42,8 +45,12 @@ diretorio_empresas <- opcoes$empresas
 arquivo_municipios <- opcoes[["municipios-rfb"]]
 uf <- toupper(opcoes$uf %||% "MG")
 saida <- opcoes$saida %||% "data/entidades_rmbh.csv"
+saida_apoiadores <- opcoes[["saida-apoiadores"]]
 tamanho_lote <- 100000L
 if (!grepl("^[A-Z]{2}$", uf)) stop("Informe uma UF com duas letras.")
+if (!is.null(saida_apoiadores) && is.null(opcoes$simples)) {
+  stop("Para gerar a base de apoiadores, informe também --simples DIR.")
+}
 
 normalizar_nome <- function(x) {
   x <- iconv(x, from = "", to = "ASCII//TRANSLIT")
@@ -55,6 +62,10 @@ hash_texto <- function(x) {
   on.exit(unlink(temporario))
   writeLines(x, temporario, useBytes = TRUE)
   unname(tools::md5sum(temporario))
+}
+
+preencher_esquerda <- function(x, largura) {
+  paste0(strrep("0", pmax(0, largura - nchar(x))), x)
 }
 
 listar_fontes <- function(diretorio) {
@@ -139,9 +150,12 @@ nomes_estabelecimento <- c(
 )
 colunas_candidatas <- c(
   "cnpj_basico", "cnpj_ordem", "cnpj_dv", "situacao_cadastral",
-  "data_inicio_atividade", "cnae_fiscal_principal", "uf", "municipio"
+  "data_inicio_atividade", "cnae_fiscal_principal",
+  "cnae_fiscal_secundaria", "uf", "municipio"
 )
-cache_estabelecimentos <- file.path("data/.cache/estabelecimentos", escopo)
+cache_estabelecimentos <- file.path(
+  "data/.cache/estabelecimentos/v2", escopo
+)
 dir.create(cache_estabelecimentos, recursive = TRUE, showWarnings = FALSE)
 
 processar_estabelecimento <- function(item) {
@@ -281,15 +295,143 @@ if (is.null(empresas) || nrow(empresas) == 0) {
   stop("Não foi possível localizar os cadastros empresariais das entidades.")
 }
 
-# [CONFERIR] Validar códigos contra a tabela oficial vigente de natureza jurídica.
 empresas$natureza_juridica <- gsub("\\D", "", empresas$natureza_juridica)
 empresas$natureza_juridica <- paste0(
   strrep("0", pmax(0, 4 - nchar(empresas$natureza_juridica))),
   empresas$natureza_juridica
 )
-naturezas_terceiro_setor <- c(
-  "3069", "3077", "3220", "3239", "3301", "3310", "3999"
-)
+empresas_completas <- empresas
+
+if (!is.null(saida_apoiadores)) {
+  raizes_apoiadores <- unique(candidatas$cnpj_basico)
+  cache_simples <- file.path("data/.cache/simples", escopo)
+  dir.create(cache_simples, recursive = TRUE, showWarnings = FALSE)
+  nomes_simples <- c(
+    "cnpj_basico", "opcao_simples", "data_opcao_simples",
+    "data_exclusao_simples", "opcao_mei", "data_opcao_mei",
+    "data_exclusao_mei"
+  )
+
+  processar_simples <- function(item) {
+    info <- file.info(item$arquivo)
+    chave <- hash_texto(paste(
+      normalizePath(item$arquivo), item$membro %||% "",
+      info$size, as.numeric(info$mtime), escopo, sep = "\n"
+    ))
+    final <- file.path(cache_simples, paste0(chave, ".csv"))
+    if (file.exists(final)) return(invisible(NULL))
+    parcial <- paste0(final, ".part")
+    unlink(parcial)
+    fonte <- abrir_fonte(item)
+    if (!is.character(fonte)) on.exit(if (isOpen(fonte)) close(fonte))
+    callback <- function(x, pos) {
+      x <- x[
+        x$cnpj_basico %in% raizes_apoiadores,
+        c("cnpj_basico", "opcao_mei"), drop = FALSE
+      ]
+      if (nrow(x) > 0) {
+        write.table(
+          x, parcial, sep = ",", row.names = FALSE,
+          col.names = !file.exists(parcial), append = file.exists(parcial),
+          qmethod = "double", na = "", fileEncoding = "UTF-8"
+        )
+      }
+    }
+    readr::read_delim_chunked(
+      fonte, callback = callback, chunk_size = tamanho_lote, delim = ";",
+      col_names = nomes_simples,
+      col_types = readr::cols(.default = readr::col_character()),
+      locale = readr::locale(encoding = "Latin1"), trim_ws = TRUE,
+      progress = FALSE
+    )
+    if (!file.exists(parcial)) {
+      utils::write.csv(
+        data.frame(cnpj_basico = character(), opcao_mei = character()),
+        parcial, row.names = FALSE
+      )
+    }
+    if (!file.rename(parcial, final)) stop("Falha ao concluir lote Simples: ", item$arquivo)
+  }
+
+  itens_simples <- unlist(
+    lapply(listar_fontes(opcoes$simples), itens_csv),
+    recursive = FALSE
+  )
+  invisible(lapply(itens_simples, processar_simples))
+  partes_simples <- list.files(
+    cache_simples, pattern = "\\.csv$", full.names = TRUE
+  )
+  simples <- do.call(rbind, lapply(partes_simples, function(arquivo) {
+    readr::read_csv(
+      arquivo, col_types = readr::cols(.default = readr::col_character()),
+      show_col_types = FALSE, progress = FALSE
+    )
+  }))
+  simples <- unique(simples)
+  if (anyDuplicated(simples$cnpj_basico)) {
+    stop("[CONFERIR] Há mais de um registro Simples por CNPJ básico.")
+  }
+  raizes_sem_status_mei <- setdiff(
+    raizes_apoiadores, simples$cnpj_basico
+  )
+  if (length(raizes_sem_status_mei) > 0) {
+    stop(
+      "[CONFERIR] A tabela Simples não contém opção MEI para ",
+      length(raizes_sem_status_mei), " CNPJs da área."
+    )
+  }
+  mei <- simples$cnpj_basico[simples$opcao_mei == "S"]
+
+  base_apoiadores <- merge(candidatas, empresas_completas, by = "cnpj_basico")
+  base_apoiadores <- base_apoiadores[
+    elegivel_apoiador(
+      base_apoiadores$natureza_juridica,
+      base_apoiadores$cnpj_basico,
+      mei
+    ),
+    , drop = FALSE
+  ]
+  municipios_apoiadores <- municipios_rfb$municipio[
+    match(base_apoiadores$municipio, municipios_rfb$codigo_rfb)
+  ]
+  base_apoiadores$cnpj <- paste0(
+    preencher_esquerda(base_apoiadores$cnpj_basico, 8),
+    preencher_esquerda(base_apoiadores$cnpj_ordem, 4),
+    preencher_esquerda(base_apoiadores$cnpj_dv, 2)
+  )
+  base_apoiadores$municipio <- municipios_apoiadores
+  base_apoiadores$fonte <- "Receita Federal - Dados Abertos do CNPJ"
+  base_apoiadores$data_coleta <- format(Sys.Date(), "%Y-%m-%d")
+  base_apoiadores <- unique(base_apoiadores[, c(
+    "cnpj", "razao_social", "natureza_juridica", "porte", "municipio", "uf",
+    "cnae_fiscal_principal", "cnae_fiscal_secundaria", "situacao_cadastral",
+    "fonte", "data_coleta"
+  )])
+  names(base_apoiadores)[
+    names(base_apoiadores) == "cnae_fiscal_principal"
+  ] <- "cnae_principal"
+  names(base_apoiadores)[
+    names(base_apoiadores) == "cnae_fiscal_secundaria"
+  ] <- "cnae_secundario"
+  base_apoiadores <- base_apoiadores[
+    order(base_apoiadores$municipio, base_apoiadores$cnpj), ,
+    drop = FALSE
+  ]
+  dir.create(dirname(saida_apoiadores), recursive = TRUE, showWarnings = FALSE)
+  utils::write.csv(
+    base_apoiadores, saida_apoiadores, row.names = FALSE,
+    fileEncoding = "UTF-8"
+  )
+  message(
+    "Base de apoiadores gravada em ", saida_apoiadores,
+    " (", nrow(base_apoiadores), " estabelecimentos)."
+  )
+}
+
+## Códigos classificados como OSC neste projeto; ver docs/FONTES.md.
+## O código 3301 é mantido para registros na classificação anterior.
+## O código 3310 não é incluído: a CONCLA o classifica como condomínio.
+naturezas_terceiro_setor <- naturezas_osc
 empresas <- empresas[
   empresas$natureza_juridica %in% naturezas_terceiro_setor,
   , drop = FALSE
@@ -302,9 +444,6 @@ resultado <- merge(candidatas, empresas, by = "cnpj_basico")
 municipios_saida <- municipios_rfb$municipio[
   match(resultado$municipio, municipios_rfb$codigo_rfb)
 ]
-preencher_esquerda <- function(x, largura) {
-  paste0(strrep("0", pmax(0, largura - nchar(x))), x)
-}
 resultado$cnpj <- paste0(
   preencher_esquerda(resultado$cnpj_basico, 8),
   preencher_esquerda(resultado$cnpj_ordem, 4),

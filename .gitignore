@@ -2,8 +2,21 @@
 data/brutos/
 data/.cache/
 data/*.part
+data/entidades_rmbh.csv
+data/empresas_apoiadoras_rmbh.csv
+data/apoiadores_priorizados.csv
+data/oportunidades_pncp.csv
+data/contratos_fornecedores.csv
+data/cnaes_prioritarios.csv
+data/palavras_chave.csv
+data/painel/
 
 # Arquivos locais do R
 .Rhistory
 .RData
 .Rproj.user/
+
+# Identidade e parâmetros locais da associação
+identidad/perfil-institucional.md
+identidad/perguntas-formulario.csv
+identidad/rascunho_formulario.md
