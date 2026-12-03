@@ -41,6 +41,21 @@ selecionar_cnpjs_fornecedores_pj <- function(
   ])
 }
 
+decompor_numero_controle_pncp <- function(numero_controle) {
+  partes <- regmatches(
+    trimws(numero_controle),
+    regexec("^([0-9A-Z]{14})-[0-9]+-([0-9]+)/([0-9]{4})$", trimws(numero_controle))
+  )[[1]]
+  if (length(partes) != 4) {
+    stop("Número de controle PNCP fora do formato esperado.")
+  }
+  list(
+    cnpj_orgao = partes[2],
+    sequencial = partes[3],
+    ano = partes[4]
+  )
+}
+
 ler_opcoes <- function(argumentos) {
   if (length(argumentos) == 0) return(list())
   if (length(argumentos) %% 2 != 0) {

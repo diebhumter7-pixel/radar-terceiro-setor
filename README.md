@@ -91,13 +91,12 @@ Rscript R/consultar_contratos_pncp.R \
   --saida data/contratos_fornecedores.csv
 ```
 
-O script cruza fornecedores do PNCP somente com os CNPJs da base local e grava
-apenas correspondências classificadas como pessoa jurídica (`PJ`), descartando
-CPFs e identificadores estrangeiros. Ele para com erro se a resposta não trouxer
-`niFornecedor` e `tipoPessoaFornecedor`; confirme esses campos no OpenAPI/manuais
-antes da primeira consulta **[CONFERIR]**. A API lista contratos de órgãos do
-país; o script consulta uma data por vez e não há quota/SLA confirmados, então
-use um intervalo curto. As partições filtradas ficam em
+O script cruza `niFornecedor` com os CNPJs da base local e consulta os detalhes
+dos contratos candidatos para confirmar `tipoPessoa = PJ` e o mesmo CNPJ antes
+de gravar. Assim, CPFs e identificadores estrangeiros não são exportados. A
+rotina para com erro se os campos necessários não estiverem presentes. A API
+lista contratos de órgãos do país; o script consulta uma data por vez e não há
+quota/SLA confirmados, então use um intervalo curto. As partições filtradas ficam em
 `data/.cache/pncp-contratos`; use `--reconsultar sim` para atualizá-las.
 
 ## Fase 4: oportunidades no PNCP

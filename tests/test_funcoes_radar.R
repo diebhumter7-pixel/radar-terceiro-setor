@@ -77,4 +77,20 @@ erro_tipo_ausente <- tryCatch(
 )
 stopifnot(erro_tipo_ausente)
 
+controle <- decompor_numero_controle_pncp("123456780001AB-2-000043/2025")
+stopifnot(
+  identical(controle$cnpj_orgao, "123456780001AB"),
+  identical(controle$sequencial, "000043"),
+  identical(controle$ano, "2025")
+)
+
+erro_controle_invalido <- tryCatch(
+  {
+    decompor_numero_controle_pncp("controle-invalido")
+    FALSE
+  },
+  error = function(e) TRUE
+)
+stopifnot(erro_controle_invalido)
+
 cat("Testes de funções Radar concluídos.\n")

@@ -58,13 +58,13 @@ aderência aos critérios configurados; não estima intenção de doação nem g
 elegibilidade. Sem CNAEs ou uma lista verificável de contratos, a saída sinaliza
 que esses dados não foram verificados.
 
-`R/consultar_contratos_pncp.R` consulta contratos por período e cruza os
-fornecedores com a base local de empresas. Só persiste CNPJs coincidentes com
-`tipoPessoaFornecedor = PJ`; CPFs e fornecedores estrangeiros não são exportados.
-O script exige `niFornecedor` e `tipoPessoaFornecedor` e para se algum campo
-estiver ausente, pois a resposta da versão atual precisa ser validada no
-notebook **[CONFERIR]**. Não foi feita consulta real aqui; sem executar esse
-script, a pontuação marca contratos como não verificados.
+`R/consultar_contratos_pncp.R` consulta contratos por período e cruza
+`niFornecedor` com a base local de empresas. Para cada candidato, consulta o
+detalhe oficial do contrato e só persiste a correspondência se `tipoPessoa = PJ`
+e o identificador coincidir; CPFs e fornecedores estrangeiros não são exportados.
+O script para se os campos necessários estiverem ausentes. Não foi feita
+consulta real aqui; a resposta da API ainda precisa de validação no notebook
+**[CONFERIR]**. Sem executar esse script, contratos ficam não verificados.
 
 ## Fase 4 — Licitações e chamamentos públicos
 

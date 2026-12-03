@@ -47,6 +47,7 @@ if (length(cnpjs_alvo) == 0) {
 }
 
 api <- "https://pncp.gov.br/api/consulta/v1/contratos"
+api_detalhe <- "https://pncp.gov.br/pncp-api/v1/orgaos"
 cache <- "data/.cache/pncp-contratos"
 dir.create(cache, recursive = TRUE, showWarnings = FALSE)
 saida <- opcoes$saida %||% "data/contratos_fornecedores.csv"
@@ -86,12 +87,46 @@ ler_pagina <- function(data, pagina) {
   resposta$data
 }
 
+ler_detalhe_contrato <- function(numero_controle) {
+  partes <- decompor_numero_controle_pncp(numero_controle)
+  url <- paste0(
+    api_detalhe, "/", partes$cnpj_orgao, "/contratos/",
+    partes$ano, "/", partes$sequencial
+  )
+  temporario <- tempfile(fileext = ".json")
+  on.exit(unlink(temporario))
+  status <- withCallingHandlers(
+    utils::download.file(url, temporario, mode = "wb", quiet = TRUE),
+    warning = function(aviso) {
+      stop("Falha ao consultar detalhe do contrato PNCP: ", conditionMessage(aviso))
+    }
+  )
+  if (!identical(status, 0L) && !identical(status, 0)) {
+    stop("Falha ao consultar detalhe do contrato PNCP (código ", status, ").")
+  }
+  resposta <- jsonlite::fromJSON(
+    paste(readLines(temporario, warn = FALSE, encoding = "UTF-8"), collapse = ""),
+    simplifyVector = FALSE
+  )
+  if (
+    !is.list(resposta) ||
+      is.null(resposta$niFornecedor) ||
+      is.null(resposta$tipoPessoa)
+  ) {
+    stop(
+      "Detalhe do contrato PNCP sem niFornecedor ou tipoPessoa; ",
+      "nenhum identificador será considerado sem validar pessoa jurídica."
+    )
+  }
+  resposta
+}
+
 processar_dia <- function(data) {
   arquivo_hash <- tempfile()
   on.exit(unlink(arquivo_hash))
   writeLines(
     paste(
-      "v1", format(data, "%Y%m%d"),
+      "v2", format(data, "%Y%m%d"),
       paste(sort(cnpjs_alvo), collapse = ","),
       sep = "\n"
     ),
@@ -114,38 +149,45 @@ processar_dia <- function(data) {
     if (length(registros) == 0) break
 
     identificadores <- character(length(registros))
-    tipos_pessoa <- character(length(registros))
     controles <- character(length(registros))
     for (i in seq_along(registros)) {
       registro <- registros[[i]]
-      if (is.null(registro$niFornecedor)) {
+      if (!"niFornecedor" %in% names(registro)) {
         stop("Resposta do PNCP sem niFornecedor; confira o schema antes de prosseguir.")
       }
-      if (is.null(registro$tipoPessoaFornecedor)) {
-        stop(
-          "Resposta do PNCP sem tipoPessoaFornecedor; nenhum identificador será ",
-          "considerado até ser possível excluir pessoas físicas."
-        )
+      if (!"numeroControlePNCP" %in% names(registro)) {
+        stop("Resposta do PNCP sem numeroControlePNCP para consultar o detalhe.")
       }
-      identificadores[i] <- as.character(registro$niFornecedor)
-      tipos_pessoa[i] <- as.character(registro$tipoPessoaFornecedor)
+      identificadores[i] <- as.character(registro$niFornecedor %||% "")
       controles[i] <- as.character(registro$numeroControlePNCP %||% "")
     }
-    fornecedores <- selecionar_cnpjs_fornecedores_pj(
-      identificadores, tipos_pessoa, cnpjs_alvo
+    identificadores_normalizados <- normalizar_identificador(identificadores)
+    cnpjs_candidatos <- unique(identificadores_normalizados[
+      grepl("^[0-9A-Z]{14}$", identificadores_normalizados) &
+        identificadores_normalizados %in% cnpjs_alvo
+    ])
+    indices_candidatos <- which(
+      identificadores_normalizados %in% cnpjs_candidatos
     )
-    if (length(fornecedores) > 0) {
-      for (cnpj in fornecedores) {
-        ids <- unique(controles[
-          normalizar_identificador(identificadores) == cnpj &
-            toupper(trimws(tipos_pessoa)) == "PJ"
-        ])
+    for (i in indices_candidatos) {
+      controle <- controles[i]
+      if (!nzchar(controle)) {
+        stop("Contrato com fornecedor correspondente sem numeroControlePNCP.")
+      }
+      detalhe <- ler_detalhe_contrato(controle)
+      Sys.sleep(0.25)
+      cnpjs_confirmados <- selecionar_cnpjs_fornecedores_pj(
+        as.character(detalhe$niFornecedor),
+        as.character(detalhe$tipoPessoa),
+        cnpjs_alvo
+      )
+      if (
+        length(cnpjs_confirmados) == 1L &&
+          identical(cnpjs_confirmados, identificadores_normalizados[i])
+      ) {
         linhas[[length(linhas) + 1L]] <- data.frame(
-          cnpj = cnpj,
-          fonte = paste0(
-            "PNCP - API de contratos; controle ",
-            if (length(ids) > 0 && nzchar(ids[1])) ids[1] else "[CONFERIR]"
-          ),
+          cnpj = cnpjs_confirmados,
+          fonte = paste0("PNCP - API de contratos; controle ", controle),
           data_coleta = format(Sys.Date(), "%Y-%m-%d"),
           stringsAsFactors = FALSE
         )
