@@ -121,12 +121,13 @@ municipios_rmbh <- read.csv(
   arquivo_municipios_rmbh, stringsAsFactors = FALSE, fileEncoding = "UTF-8"
 )
 municipios_rfb <- ler_municipios_rfb(arquivo_municipios)
-if (is.null(opcoes$municipios)) {
+municipios_opcao <- opcoes[["municipios"]]
+if (is.null(municipios_opcao)) {
   nomes_selecionados <- municipios_rmbh$municipio
-} else if (tolower(opcoes$municipios) == "todos") {
+} else if (tolower(municipios_opcao) == "todos") {
   nomes_selecionados <- municipios_rfb$municipio
 } else {
-  nomes_selecionados <- trimws(strsplit(opcoes$municipios, ",", fixed = TRUE)[[1]])
+  nomes_selecionados <- trimws(strsplit(municipios_opcao, ",", fixed = TRUE)[[1]])
 }
 idx_rfb <- match(
   normalizar_nome(nomes_selecionados), municipios_rfb$nome_normalizado

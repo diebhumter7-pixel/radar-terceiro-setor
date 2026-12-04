@@ -110,6 +110,11 @@ local({
   file.copy("R/gerar_base_rmbh.R", file.path(diretorio, "R"))
   file.copy("R/funcoes_radar.R", file.path(diretorio, "R"))
   file.copy("data/municipios_rmbh.csv", file.path(diretorio, "data"))
+  write.csv(
+    data.frame(municipio = "Vespasiano"),
+    file.path(diretorio, "data", "municipios_rmbh.csv"),
+    row.names = FALSE
+  )
   write.table(
     data.frame(codigo = "1234", municipio = "Vespasiano"),
     file.path(diretorio, "brutos", "municipios", "municipios.csv"),
@@ -194,7 +199,6 @@ local({
     "--empresas", file.path(diretorio, "brutos", "empresas"),
     "--municipios-rfb", file.path(diretorio, "brutos", "municipios", "municipios.csv"),
     "--simples", file.path(diretorio, "brutos", "simples"),
-    "--municipios", "Vespasiano",
     "--uf", "MG",
     "--saida", arquivo_entidades,
     "--saida-apoiadores", arquivo_apoiadores,
