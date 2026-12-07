@@ -1,0 +1,29 @@
+name: Radar de editais (diario)
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia, 06:17 em Brasilia
+  workflow_dispatch:        # permite rodar na mao pelo botao Run workflow
+
+permissions:
+  contents: write
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Pacotes do R
+        run: Rscript -e 'install.packages(c("xml2","rvest","dplyr","stringr","readr","purrr","tibble"))'
+      - name: Rodar o robo
+        run: Rscript scripts/radar_editais.R
+      - name: Guardar os resultados no repositorio
+        run: |
+          git config user.name "radar-robo"
+          git config user.email "radar-robo@users.noreply.github.com"
+          git add dados/
+          git diff --cached --quiet || git commit -m "Atualizacao diaria dos editais"
+          git push
